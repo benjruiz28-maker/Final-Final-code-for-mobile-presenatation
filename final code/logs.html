@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Management | Audit Logs</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Colors and styles used on this page. -->
+    <style>
+        :root {
+            --wm-teal: #1ab3bc;
+            --wm-teal-dark: #1b9aaa;
+            --wm-amber: #f7ab2f;
+            --wm-amber-dark: #e5981c;
+            --wm-navy: #2d4c75;
+            --wm-bg: #e8ecf7;
+            --wm-muted: #8a94a6;
+        }
+
+        body {
+            background-color: var(--wm-bg);
+            color: #2c3e50;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        .navbar-wm {
+            background: linear-gradient(90deg, var(--wm-navy) 0%, var(--wm-teal-dark) 100%);
+        }
+
+        .kpi-card {
+            border: none;
+            border-radius: 12px;
+            border-left: 5px solid transparent;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(45, 76, 117, 0.1) !important;
+        }
+        .kpi-teal { border-left-color: var(--wm-teal); }
+        .kpi-navy { border-left-color: var(--wm-navy); }
+        .kpi-amber { border-left-color: var(--wm-amber); }
+
+        .icon-box-teal {
+            background-color: rgba(32, 188, 196, 0.12);
+            color: var(--wm-teal);
+        }
+        .icon-box-navy {
+            background-color: rgba(45, 76, 117, 0.12);
+            color: var(--wm-navy);
+        }
+        .icon-box-amber {
+            background-color: rgba(247, 171, 47, 0.16);
+            color: var(--wm-amber-dark);
+        }
+
+        .btn-wm-teal {
+            background-color: var(--wm-teal);
+            border-color: var(--wm-teal);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-wm-teal:hover {
+            background-color: var(--wm-teal-dark);
+            border-color: var(--wm-teal-dark);
+            color: #fff;
+        }
+
+        .btn-wm-amber {
+            background-color: var(--wm-amber);
+            border-color: var(--wm-amber);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn-wm-amber:hover {
+            background-color: var(--wm-amber-dark);
+            border-color: var(--wm-amber-dark);
+            color: #fff;
+        }
+
+        .section-heading, .form-label {
+            color: var(--wm-navy);
+            font-weight: 600;
+        }
+        .table-wm thead th {
+            background-color: #F6F8FC;
+            color: var(--wm-navy);
+            font-weight: 600;
+            border-bottom: 2px solid #DCE3F0;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--wm-teal);
+            box-shadow: 0 0 0 0.2rem rgba(32, 188, 196, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Links to the main pages and the sign-out button. -->
+<nav class="navbar navbar-expand-lg navbar-dark navbar-wm shadow-sm">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="dashboard.html">
+            <i class="bi bi-box-seam-fill me-2 fs-4" style="color: var(--wm-amber);"></i>
+            <span>WAREHOUSE MANAGEMENT</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                <li class="nav-item">
+                    <a class="nav-link" href="dashboard.html"><i class="bi bi-box-seam me-1"></i>Products</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="categories.html"><i class="bi bi-tags me-1"></i>Categories</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active fw-semibold" href="logs.html"><i class="bi bi-clock-history me-1"></i>Audit Logs</a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center text-white gap-3">
+                <span class="small">
+                    <i class="bi bi-person-circle me-1"></i>
+                    <span id="navFullName">User</span>
+                    <span class="badge ms-1" id="navUserRole" style="background-color: var(--wm-amber); color: #fff;">USER</span>
+                </span>
+                <a href="php/ac/logout.php" class="btn btn-light btn-sm fw-semibold" style="color: var(--wm-navy);">
+                    <i class="bi bi-box-arrow-right me-1"></i>Logout
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-4 py-4">
+
+    <!-- Today's counts and the total number of history entries. -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm kpi-card kpi-navy h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Total Events Logged</div>
+                        <div class="fs-2 fw-bold" id="kpiTotalLogs" style="color: var(--wm-navy);">0</div>
+                    </div>
+                    <div class="icon-box-navy p-3 rounded-circle">
+                        <i class="bi bi-journal-text fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm kpi-card kpi-teal h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Stock Adjustments Today</div>
+                        <div class="fs-2 fw-bold" id="kpiStockChanges" style="color: var(--wm-teal-dark);">0</div>
+                    </div>
+                    <div class="icon-box-teal p-3 rounded-circle">
+                        <i class="bi bi-arrow-left-right fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm kpi-card kpi-amber h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Product Changes Today</div>
+                        <div class="fs-2 fw-bold" id="kpiProductChanges" style="color: var(--wm-amber-dark);">0</div>
+                    </div>
+                    <div class="icon-box-amber p-3 rounded-circle">
+                        <i class="bi bi-pencil-square fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="logsLoadError" class="alert alert-danger d-none" role="alert" aria-live="polite"></div>
+
+    <!-- Search and filters for the history list. -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+        <div class="card-body">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0" style="color: var(--wm-teal);">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="logSearchInput" class="form-control border-start-0" placeholder="Search by user, SKU, or activity details...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select id="actionTypeFilter" class="form-select">
+                        <option value="">All Activity Types</option>
+                        <option value="CREATE">Product Created</option>
+                        <option value="UPDATE">Stock / Product Updated</option>
+                        <option value="DELETE">Product Removed</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" id="logDateFilter" class="form-control">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- List of recorded product changes. -->
+    <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+            <h5 class="mb-0 section-heading">
+                <i class="bi bi-clock-history me-2" style="color: var(--wm-teal);"></i>System Activity &amp; Audit Trail
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge rounded-pill" style="background-color: var(--wm-bg); color: var(--wm-navy);" id="visibleLogsCount">
+                    Loading entries...
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="refreshLogsBtn">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-wm align-middle mb-0" id="logsTable">
+                <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Target / SKU</th>
+                        <th>Details</th>
+                        <th class="text-end">Platform</th>
+                    </tr>
+                </thead>
+                <tbody id="logsTableBody">
+                    <tr><td colspan="7" class="text-center text-muted py-4">Loading audit logs...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Page menu and pop-up form behavior. -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Check sign-in and show the user's name. -->
+<script>
+    // Show the user's name or return to login if they have signed out.
+    fetch('php/data/get_user_session.php')
+        .then(res => {
+            if (!res.ok) window.location.href = 'login.html';
+            return res.json();
+        })
+        .then(data => {
+            if (!data.authenticated) {
+                window.location.href = 'login.html';
+                return;
+            }
+            const fullName = `${data.first_name || ''} ${data.last_name || ''}`.trim();
+            document.getElementById('navFullName').textContent = fullName || data.username || 'User';
+            if (data.role) {
+                document.getElementById('navUserRole').textContent = data.role;
+            }
+        })
+        .catch(() => {
+            window.location.href = 'login.html';
+        });
+</script>
+<script>
+    // Keep the search fields and loaded history ready to use.
+    const logSearchInput = document.getElementById('logSearchInput');
+    const actionTypeFilter = document.getElementById('actionTypeFilter');
+    const logDateFilter = document.getElementById('logDateFilter');
+    const logsTableBody = document.getElementById('logsTableBody');
+    const visibleLogsCount = document.getElementById('visibleLogsCount');
+    const logsLoadError = document.getElementById('logsLoadError');
+    const refreshLogsButton = document.getElementById('refreshLogsBtn');
+    let auditLogs = [];
+    let loadingLogs = false;
+
+    // Set the label and color for each kind of change.
+    const actionDisplay = {
+        CREATED: {
+            label: 'Created',
+            badgeClass: 'bg-success-subtle text-success border border-success-subtle',
+            icon: 'bi-plus-circle'
+        },
+        STOCK_IN: {
+            label: 'Stock In',
+            badgeClass: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+            icon: 'bi-box-arrow-in-down'
+        },
+        STOCK_OUT: {
+            label: 'Stock Out',
+            badgeClass: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+            icon: 'bi-box-arrow-up'
+        },
+        UPDATED: {
+            label: 'Updated',
+            badgeClass: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+            icon: 'bi-pencil-square'
+        },
+        DELETED: {
+            label: 'Deleted',
+            badgeClass: 'bg-danger-subtle text-danger border border-danger-subtle',
+            icon: 'bi-trash'
+        }
+    };
+
+    // Describe the change and show the stock amount when there is one.
+    function activityDetails(log) {
+        const quantity = Number(log.quantity_changed || 0);
+        if (log.action_type === 'CREATED') {
+            return `Product created. Initial stock: ${quantity}.`;
+        }
+        if (log.action_type === 'STOCK_IN') {
+            return `Stock increased by ${quantity} units.`;
+        }
+        if (log.action_type === 'STOCK_OUT') {
+            return `Stock decreased by ${Math.abs(quantity)} units.`;
+        }
+        if (log.action_type === 'UPDATED') {
+            return 'Product details updated.';
+        }
+        if (log.action_type === 'DELETED') {
+            return `Product deleted. ${Math.abs(quantity)} units removed from stock.`;
+        }
+        return 'Inventory activity recorded.';
+    }
+
+    // Add text to a table cell safely.
+    function createCell(className, text) {
+        const cell = document.createElement('td');
+        if (className) {
+            cell.className = className;
+        }
+        cell.textContent = text;
+        return cell;
+    }
+
+    // Show who made the change, what changed, and which product was affected.
+    function createLogRow(log) {
+        const row = document.createElement('tr');
+        const fullName = `${log.first_name || ''} ${log.last_name || ''}`.trim();
+        const username = log.username || (log.platform === 'DATABASE' ? 'Database' : `User #${log.user_id}`);
+        const productName = log.product_name || '';
+        const target = log.sku || `Product #${log.product_id}`;
+        const action = actionDisplay[log.action_type] || {
+            label: log.action_type || 'Activity',
+            badgeClass: 'bg-secondary-subtle text-secondary border border-secondary-subtle',
+            icon: 'bi-activity'
+        };
+
+        row.appendChild(createCell('font-monospace text-muted small', `#${log.id}`));
+        row.appendChild(createCell('small', log.created_at || ''));
+
+        const userCell = document.createElement('td');
+        const userNameElement = document.createElement('div');
+        userNameElement.className = 'fw-semibold';
+        userNameElement.style.color = 'var(--wm-navy)';
+        userNameElement.textContent = fullName || username;
+        userCell.appendChild(userNameElement);
+        if (fullName && username !== fullName) {
+            const usernameElement = document.createElement('div');
+            usernameElement.className = 'text-muted';
+            usernameElement.style.fontSize = '0.75rem';
+            usernameElement.textContent = username;
+            userCell.appendChild(usernameElement);
+        }
+        row.appendChild(userCell);
+
+        const actionCell = document.createElement('td');
+        const actionBadge = document.createElement('span');
+        actionBadge.className = `badge ${action.badgeClass}`;
+        const actionIcon = document.createElement('i');
+        actionIcon.className = `bi ${action.icon} me-1`;
+        actionBadge.appendChild(actionIcon);
+        actionBadge.appendChild(document.createTextNode(action.label));
+        actionCell.appendChild(actionBadge);
+        row.appendChild(actionCell);
+
+        const targetCell = document.createElement('td');
+        targetCell.className = 'font-monospace fw-semibold';
+        targetCell.style.color = 'var(--wm-navy)';
+        targetCell.textContent = target;
+        if (productName) {
+            const productNameElement = document.createElement('div');
+            productNameElement.className = 'text-muted small font-sans-serif';
+            productNameElement.textContent = productName;
+            targetCell.appendChild(productNameElement);
+        }
+        row.appendChild(targetCell);
+        row.appendChild(createCell('small', activityDetails(log)));
+        row.appendChild(createCell('text-end font-monospace text-muted small', log.platform || ''));
+
+        return row;
+    }
+
+    // Check whether an entry belongs to the selected action group.
+    function matchesActivity(log, activityType) {
+        if (activityType === 'CREATE') {
+            return log.action_type === 'CREATED';
+        }
+        if (activityType === 'UPDATE') {
+            return ['STOCK_IN', 'STOCK_OUT', 'UPDATED'].includes(log.action_type);
+        }
+        if (activityType === 'DELETE') {
+            return log.action_type === 'DELETED';
+        }
+        return true;
+    }
+
+    // Show only entries that match the search and filters.
+    function renderLogs() {
+        const searchTerm = logSearchInput.value.trim().toLowerCase();
+        const activityType = actionTypeFilter.value;
+        const selectedDate = logDateFilter.value;
+        const visibleLogs = auditLogs.filter(function (log) {
+            const searchableText = [
+                log.id,
+                log.username,
+                log.first_name,
+                log.last_name,
+                log.product_name,
+                log.sku,
+                log.action_type,
+                log.platform,
+                activityDetails(log)
+            ].join(' ').toLowerCase();
+            const logDate = String(log.created_at || '').slice(0, 10);
+            return searchableText.includes(searchTerm)
+                && (!selectedDate || logDate === selectedDate)
+                && matchesActivity(log, activityType);
+        });
+
+        logsTableBody.replaceChildren();
+        if (visibleLogs.length === 0) {
+            const emptyRow = document.createElement('tr');
+            const emptyCell = createCell(
+                'text-center text-muted py-4',
+                auditLogs.length === 0
+                    ? 'No audit events have been recorded yet.'
+                    : 'No activities match these filters.'
+            );
+            emptyCell.colSpan = 7;
+            emptyRow.appendChild(emptyCell);
+            logsTableBody.appendChild(emptyRow);
+        } else {
+            visibleLogs.forEach(log => logsTableBody.appendChild(createLogRow(log)));
+        }
+        visibleLogsCount.textContent = visibleLogs.length
+            + (visibleLogs.length === 1 ? ' entry shown' : ' entries shown');
+    }
+
+    // Load the latest history and update the table and counts.
+    async function loadLogs() {
+        if (loadingLogs) {
+            return;
+        }
+        loadingLogs = true;
+        refreshLogsButton.disabled = true;
+        logsLoadError.classList.add('d-none');
+        try {
+            const response = await fetch('php/data/get_audit_logs.php', {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            if (response.status === 401) {
+                window.location.href = 'login.html';
+                return;
+            }
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Could not load audit logs.');
+            }
+
+            auditLogs = Array.isArray(data.logs) ? data.logs : [];
+            document.getElementById('kpiTotalLogs').textContent = data.stats.total_logs;
+            document.getElementById('kpiStockChanges').textContent = data.stats.stock_changes_today;
+            document.getElementById('kpiProductChanges').textContent = data.stats.product_changes_today;
+            renderLogs();
+        } catch (error) {
+            console.error('Audit log load failed:', error);
+            logsLoadError.textContent = error.message || 'Could not load audit logs. Try refreshing.';
+            logsLoadError.classList.remove('d-none');
+            visibleLogsCount.textContent = 'Logs unavailable';
+            logsTableBody.replaceChildren();
+            const errorRow = document.createElement('tr');
+            const errorCell = createCell('text-center text-danger py-4', 'Could not load audit logs.');
+            errorCell.colSpan = 7;
+            errorRow.appendChild(errorCell);
+            logsTableBody.appendChild(errorRow);
+        } finally {
+            loadingLogs = false;
+            refreshLogsButton.disabled = false;
+        }
+    }
+
+    logSearchInput.addEventListener('input', renderLogs);
+    actionTypeFilter.addEventListener('change', renderLogs);
+    logDateFilter.addEventListener('change', renderLogs);
+    refreshLogsButton.addEventListener('click', loadLogs);
+    loadLogs();
+    window.setInterval(loadLogs, 30000);
+</script>
+</body>
+</html>
